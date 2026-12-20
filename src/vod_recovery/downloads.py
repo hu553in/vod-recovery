@@ -1,6 +1,6 @@
 import contextlib
 import shutil
-import subprocess  # nosec B404
+import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import timedelta
@@ -184,7 +184,7 @@ def handle_file_already_exists(output_path):
 
 
 def run_subprocess(command):
-    subprocess.run(command, check=True)  # nosec B603
+    subprocess.run(command, check=True)  # noqa: S603 - explicit argv list, no shell
 
 
 def build_ffmpeg_command(m3u8_source, output_path, input_options=None):

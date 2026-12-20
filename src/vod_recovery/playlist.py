@@ -1,7 +1,7 @@
 import asyncio
 import contextlib
 import hashlib
-import subprocess  # nosec B404
+import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 

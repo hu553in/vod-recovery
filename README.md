@@ -19,7 +19,6 @@ Interactive CLI for finding recoverable hidden Twitch VOD playlists and download
 
 - Python 3.15 or newer
 - `uv`
-- Make and Bun for repository tooling
 - Network access to Twitch and playlist hosts
 - Optional: `ffmpeg` and `ffprobe` in `PATH`
 - Optional: `ffplay`, `mpv`, VLC, or MPC-HC for playback
@@ -86,12 +85,17 @@ uv run --locked --no-dev vod-recovery
 
 ## Development
 
+Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
+
 ```bash
-bunx lefthook install
+make install-deps
+lefthook install
 make check
 ```
 
-Run `make check-fix` to apply automatic fixes and then run the checks.
+Run `make check-fix` to apply supported fixes before the full check, or `make check-static`
+(`make check-static-fix`) for offline static checks.
 
-Run `make test` for the test suite or `make check-build` to verify packaging in a temporary
-directory.
+## License
+
+[MIT](LICENSE)

@@ -2,7 +2,7 @@ import contextlib
 import os
 import shlex
 import shutil
-import subprocess  # nosec B404
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,7 +86,7 @@ def find_macos_playback_app():
 
     for bundle_id in MACOS_PLAYBACK_BUNDLE_IDS:
         try:
-            result = subprocess.run(  # nosec B603
+            result = subprocess.run(  # noqa: S603 - explicit argv list, no shell
                 [mdfind_path, f'kMDItemCFBundleIdentifier == "{bundle_id}"'],
                 capture_output=True,
                 check=False,
@@ -150,9 +150,9 @@ def open_media(command, media_target):
             print_error("macOS open command not found.", before=1)
             return
         app_args = ("--args", *command.argv[1:]) if len(command.argv) > 1 else ()
-        subprocess.Popen(  # nosec B603
+        subprocess.Popen(  # noqa: S603 - explicit argv list, no shell
             [open_path, "-a", command.argv[0], normalized_target, *app_args]
         )
         return
 
-    subprocess.Popen([*command.argv, normalized_target])  # nosec B603
+    subprocess.Popen([*command.argv, normalized_target])  # noqa: S603 - explicit argv list, no shell
