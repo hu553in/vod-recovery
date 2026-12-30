@@ -93,8 +93,8 @@ lefthook install
 make check
 ```
 
-Run `make check-fix` to apply supported fixes before the full check, or `make check-static`
-(`make check-static-fix`) for offline static checks.
+Run `make check-fix` to apply supported fixes before the full check. For static checks only, use
+`make check-static` or `make check-static-fix`.
 
 ## License
 

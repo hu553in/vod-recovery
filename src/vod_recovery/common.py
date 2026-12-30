@@ -6,12 +6,11 @@ import questionary
 import tomli_w
 import typed_settings as ts
 from fake_useragent import UserAgent
-from platformdirs import PlatformDirs, user_downloads_path
+from platformdirs import user_config_path, user_downloads_path
 from rich.console import Console
 
 APP_NAME = "vod-recovery"
-CONFIG_DIR = PlatformDirs(APP_NAME, appauthor=False, ensure_exists=True).user_config_path
-CONFIG_FILE = CONFIG_DIR / "settings.toml"
+CONFIG_FILE = user_config_path(APP_NAME, appauthor=False) / "settings.toml"
 CONSOLE = Console(highlight=False)
 
 
@@ -133,7 +132,7 @@ def config_to_dict():
 
 
 def write_config_file():
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(CONFIG_FILE, "wb") as config_file:
         tomli_w.dump(config_to_dict(), config_file)
 
@@ -154,7 +153,6 @@ def prune_config_file():
 
 
 def load_config():
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     try:
         prune_config_file()
         loaded_config = ts.load(

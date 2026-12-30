@@ -28,7 +28,7 @@ check-deps:
 
 .PHONY: check-vulns
 check-vulns:
-	uv tool run --python '>=3.13,<3.15' --exclude-newer 3d --no-build 'pysentry-rs>=0.5.0' .
+	uv tool run --python '>=3.13' --exclude-newer 3d --no-build 'pysentry-rs>=0.5.1' .
 
 .PHONY: check-build
 check-build:
