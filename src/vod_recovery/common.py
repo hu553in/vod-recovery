@@ -137,34 +137,26 @@ def write_config_file():
         tomli_w.dump(config_to_dict(), config_file)
 
 
-def prune_config_file():
-    if not CONFIG_FILE.exists():
-        return
-    with open(CONFIG_FILE, "rb") as config_file:
-        data = tomllib.load(config_file)
+def read_config():
+    try:
+        with CONFIG_FILE.open("rb") as config_file:
+            data = tomllib.load(config_file)
+    except FileNotFoundError:
+        return AppConfig()
+
     if "playback_command" not in data and "media_player_location" in data:
         data["playback_command"] = data["media_player_location"]
     if "default_directory" in data:
         data["default_directory"] = normalize_default_directory_value(data["default_directory"])
     known_data = {key: value for key, value in data.items() if key in config_field_names()}
-    if known_data != data:
-        with open(CONFIG_FILE, "wb") as config_file:
-            tomli_w.dump(known_data, config_file)
+    return ts.load_settings(AppConfig, loaders=[ts.loaders.DictLoader(known_data)])
 
 
 def load_config():
     try:
-        prune_config_file()
-        loaded_config = ts.load(
-            AppConfig,
-            APP_NAME,
-            config_files=[CONFIG_FILE],
-            config_file_section=None,
-            config_files_var=None,
-            env_prefix=None,
-        )
-    except Exception:
-        loaded_config = AppConfig()
+        loaded_config = read_config()
+    except (OSError, ValueError, ts.exceptions.TsError) as exc:
+        raise SystemExit(f"Cannot load {CONFIG_FILE}: {exc}") from exc
     for config_field in fields(AppConfig):
         setattr(CONFIG, config_field.name, getattr(loaded_config, config_field.name))
     write_config_file()

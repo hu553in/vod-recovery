@@ -85,7 +85,7 @@ uv run --locked --no-dev vod-recovery
 
 ## Development
 
-Requires Make, Bun, `lefthook`, `actionlint`, and `cog`.
+Requires Make, Bun, `lefthook`, `actionlint`, `shellcheck`, and `cog`.
 
 ```bash
 make install-deps

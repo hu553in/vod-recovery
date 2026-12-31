@@ -1,5 +1,6 @@
 import tomllib
 
+import pytest
 import tomli_w
 
 from vod_recovery import common, playback
@@ -22,7 +23,20 @@ def test_get_default_directory_falls_back_to_system_downloads_on_invalid_config(
     assert fallback.is_dir()
 
 
-def test_prune_config_file_migrates_legacy_playback_key_and_drops_unknowns(monkeypatch, tmp_path):
+@pytest.mark.parametrize("original", [b"[broken", b'check_segments = "oops"\nunknown = 1\n'])
+def test_load_config_preserves_invalid_file(monkeypatch, tmp_path, original):
+    config_file = tmp_path / "settings.toml"
+    config_file.write_bytes(original)
+    monkeypatch.setattr(common, "CONFIG_FILE", config_file)
+    monkeypatch.setattr(common, "CONFIG", common.AppConfig())
+
+    with pytest.raises(SystemExit, match=r"settings\.toml"):
+        common.load_config()
+
+    assert config_file.read_bytes() == original
+
+
+def test_load_config_migrates_legacy_playback_key_and_drops_unknowns(monkeypatch, tmp_path):
     config_file = tmp_path / "settings.toml"
     config_file.write_bytes(
         tomli_w.dumps(
@@ -30,11 +44,15 @@ def test_prune_config_file_migrates_legacy_playback_key_and_drops_unknowns(monke
         ).encode()
     )
     monkeypatch.setattr(common, "CONFIG_FILE", config_file)
+    monkeypatch.setattr(common, "CONFIG", common.AppConfig())
 
-    common.prune_config_file()
+    common.load_config()
 
     pruned = tomllib.loads(config_file.read_text(encoding="utf-8"))
-    assert pruned == {"default_directory": str(tmp_path), "playback_command": "mpv"}
+    assert pruned["default_directory"] == str(tmp_path)
+    assert pruned["playback_command"] == "mpv"
+    assert "media_player_location" not in pruned
+    assert "unknown" not in pruned
 
 
 def test_parse_playback_command_resolves_executable_and_preserves_arguments(monkeypatch):

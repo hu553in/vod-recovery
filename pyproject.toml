@@ -40,6 +40,9 @@ dev = ["deptry>=0.25.1", "pytest>=9.2.0", "pytest-cov>=7.1.0", "ruff>=0.17.8", "
 [tool.hatch.build.targets.wheel]
 packages = ["src/vod_recovery"]
 
+[tool.hatch.build.targets.sdist]
+include = ["/src/vod_recovery", "/LICENSE", "/README.md", "/pyproject.toml"]
+
 [tool.uv]
 link-mode = "copy"
 exclude-newer = "3 days"
