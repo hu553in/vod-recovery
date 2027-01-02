@@ -2,28 +2,16 @@
 
 [![CI](https://github.com/hu553in/vod-recovery/actions/workflows/ci.yml/badge.svg)](https://github.com/hu553in/vod-recovery/actions/workflows/ci.yml)
 
-Interactive CLI for finding recoverable hidden Twitch VOD playlists and downloading them with
-`ffmpeg`.
-
-## What it does
-
-- Finds recent Twitch streams by streamer name
-- Searches known VOD playlist domains around the stream start timestamp
-- Lets the user select a stream and quality
-- Downloads remote M3U8 URLs or local playlists
-- Rewrites segment URLs when needed
-- Can recover unmuted segments and validate segment availability
-- Can open playlists in an HLS-capable player
+Interactive CLI that finds recoverable hidden Twitch VOD playlists and downloads them with `ffmpeg`.
+It also downloads or plays remote M3U8 URLs and local playlists.
 
 ## Requirements
 
 - Python 3.15 or newer
 - `uv`
-- Network access to Twitch and playlist hosts
-- Optional: `ffmpeg` and `ffprobe` in `PATH`
+- Network access to Twitch, VodVod (for recent streams), and playlist hosts
+- Optional: `ffmpeg` and `ffprobe` in `PATH` (falls back to `static-ffmpeg` if missing)
 - Optional: `ffplay`, `mpv`, VLC, or MPC-HC for playback
-
-If `ffmpeg` or `ffprobe` is not installed locally, `static-ffmpeg` is used as a fallback.
 
 ## Setup
 
@@ -41,26 +29,21 @@ uvx --from git+https://github.com/hu553in/vod-recovery.git vod-recovery
 
 ## Configuration
 
-Settings are stored in the platform-specific user config directory. `settings.toml` is created with
-defaults on first run.
+Settings live in the platform-specific user config directory. The CLI loads and rewrites
+`settings.toml` at startup, creating it with defaults on first run.
 
-| Name                   | Default                  | Description                                      |
-| ---------------------- | ------------------------ | ------------------------------------------------ |
-| `check_segments`       | `false`                  | Validate segment availability before downloading |
-| `always_best_quality`  | `false`                  | Select the best available quality automatically  |
-| `default_directory`    | user downloads directory | Download output directory                        |
-| `default_video_format` | `.mp4`                   | Output container format                          |
-| `playback_command`     | `""`                     | Playback command or path, blank means auto       |
+| Name                   | Default                  | Description                                                      |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------- |
+| `check_segments`       | `false`                  | Try to validate segments for remote playlists before downloading |
+| `always_best_quality`  | `false`                  | Select the best available quality automatically                  |
+| `default_directory`    | user downloads directory | Download output directory                                        |
+| `default_video_format` | `.mp4`                   | Output container format                                          |
+| `playback_command`     | `""`                     | Playback command or path, blank means auto                       |
 
 Supported output containers: `.mp4`, `.mkv`, `.mov`, `.avi`, `.ts`.
 
-When `playback_command` is blank or unusable, executables on `PATH` are tried in this order:
-
-```text
-ffplay -> mpv -> vlc -> mpc-hc64 -> mpc-hc
-```
-
-If none is found, installed player apps are searched on macOS and Windows.
+When `playback_command` is blank or unusable, the CLI tries `ffplay`, `mpv`, `vlc`, `mpc-hc64`, and
+`mpc-hc` on `PATH` in that order, then searches installed player apps on macOS and Windows.
 
 ## Usage
 
@@ -76,25 +59,24 @@ uv run --locked --no-dev vod-recovery
 
 ## Runtime behavior
 
-- Searches the exact stream timestamp first, then nearby seconds
-- Warns when a stream is older than 60 days
-- Stops M3U8 search after 60 seconds
+- The search queues the exact stream timestamp first and checks nearby candidates concurrently
+- Warns when a stream is older than 60 days and stops M3U8 search after 60 seconds
 - Writes generated playlists and downloads to `default_directory`, falling back to the system
-  Downloads directory if it cannot be created
-- Uses explicit playback commands because many default media apps cannot play remote HLS reliably
+  Downloads directory if it cannot be created; removes generated playlists after a successful
+  download while leaving user-supplied local playlists in place
 
 ## Development
 
-Requires Make, Bun, `lefthook`, `actionlint`, `shellcheck`, and `cog`.
+Requires Make, Bun, `lefthook`, `actionlint`, and `shellcheck`.
 
 ```bash
 make install-deps
-lefthook install
 make check
 ```
 
-Run `make check-fix` to apply supported fixes before the full check. For static checks only, use
-`make check-static` or `make check-static-fix`.
+Run `make check-static` to skip vulnerability, build, and test checks. Append `-fix` to either
+target to apply fixes first. For optional Git hooks, install Cocogitto (`cog`) and run
+`lefthook install`.
 
 ## License
 

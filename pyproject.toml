@@ -35,10 +35,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
-dev = ["deptry>=0.25.1", "pytest>=9.2.0", "pytest-cov>=7.1.0", "ruff>=0.17.8", "ty>=1.5.0"]
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/vod_recovery"]
+dev = [
+  "deptry>=0.25.1",
+  "pysentry-rs>=0.5.1",
+  "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
+  "ruff>=0.17.8",
+  "ty>=1.5.0",
+]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src/vod_recovery", "/LICENSE", "/README.md", "/pyproject.toml"]
@@ -49,7 +53,6 @@ exclude-newer = "3 days"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
 addopts = "--cov=vod_recovery --cov-report=term-missing --cov-fail-under=45"
 
 [tool.ruff]
@@ -80,7 +83,8 @@ select = [
 split-on-trailing-comma = false
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# Pytest uses assert statements and literal expected values.
+"tests/**" = ["S101", "PLR2004"]
 
 [tool.ruff.format]
 skip-magic-trailing-comma = true
@@ -90,6 +94,3 @@ fail_on = "low"
 
 [tool.pysentry.sources]
 enabled = ["pypa", "pypi", "osv"]
-
-[tool.deptry]
-known_first_party = ["vod_recovery"]

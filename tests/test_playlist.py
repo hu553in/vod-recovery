@@ -4,11 +4,6 @@ import httpx
 
 from vod_recovery import playlist
 
-EXPECTED_SEARCH_OFFSET_COUNT = 90
-SEARCH_LIMIT_UNDER_TEST = 2
-LAST_AVAILABLE_SEGMENT = 2
-EXPECTED_GENERATED_SEGMENTS = 3
-
 
 class FakeResponse:
     def __init__(self, status_code, text="", content=b""):
@@ -38,7 +33,7 @@ def test_iter_m3u8_search_offsets_starts_at_exact_timestamp_and_covers_range():
     offsets = list(playlist.iter_m3u8_search_offsets(-30, 60))
 
     assert offsets[:7] == [0, -1, 1, -2, 2, -3, 3]
-    assert len(offsets) == EXPECTED_SEARCH_OFFSET_COUNT
+    assert len(offsets) == 90
     assert sorted(offsets) == list(range(-30, 60))
 
 
@@ -97,7 +92,7 @@ def test_find_vod_playlist_url_limits_in_flight_tasks_and_stops_after_hit(
         return url if "/hit/" in url else None
 
     monkeypatch.setattr(playlist, "fetch_status", fake_fetch_status)
-    monkeypatch.setattr(playlist, "M3U8_SEARCH_CONNECTOR_LIMIT", SEARCH_LIMIT_UNDER_TEST)
+    monkeypatch.setattr(playlist, "M3U8_SEARCH_CONNECTOR_LIMIT", 2)
     monkeypatch.setattr(playlist, "M3U8_SEARCH_TOTAL_TIMEOUT_SECONDS", 2)
     monkeypatch.setattr(
         playlist,
@@ -114,7 +109,7 @@ def test_find_vod_playlist_url_limits_in_flight_tasks_and_stops_after_hit(
     result = asyncio.run(playlist.find_vod_playlist_url("streamer", "123", "2026-05-15 14:58:12"))
 
     assert result == "https://example.com/hit/2/index-dvr.m3u8"
-    assert max_active <= SEARCH_LIMIT_UNDER_TEST
+    assert max_active <= 2
     assert "https://example.com/not-started/4/index-dvr.m3u8" not in calls
 
 
@@ -125,7 +120,7 @@ def test_find_vod_playlist_url_times_out_and_cancels_pending_tasks(monkeypatch, 
         await asyncio.sleep(10)
 
     monkeypatch.setattr(playlist, "fetch_status", slow_fetch_status)
-    monkeypatch.setattr(playlist, "M3U8_SEARCH_CONNECTOR_LIMIT", SEARCH_LIMIT_UNDER_TEST)
+    monkeypatch.setattr(playlist, "M3U8_SEARCH_CONNECTOR_LIMIT", 2)
     monkeypatch.setattr(playlist, "M3U8_SEARCH_TOTAL_TIMEOUT_SECONDS", 0.05)
     monkeypatch.setattr(
         playlist, "print_warning", lambda message, **_kwargs: warnings.append(message)
@@ -166,14 +161,14 @@ def test_generate_m3u8_from_segments_uses_binary_search_for_last_segment(
     def fake_request_with_retry(_method, url, **_kwargs):
         checked_urls.append(url)
         segment_number = int(url.rsplit("/", 1)[1].split(".", 1)[0])
-        return FakeResponse(200 if segment_number <= LAST_AVAILABLE_SEGMENT else 404)
+        return FakeResponse(200 if segment_number <= 2 else 404)
 
     monkeypatch.setattr(playlist, "request_with_retry", fake_request_with_retry)
 
     generated = playlist.generate_m3u8_from_segments("https://example.com/vod/")
 
     assert generated is not None
-    assert generated.count("#EXTINF") == EXPECTED_GENERATED_SEGMENTS
+    assert generated.count("#EXTINF") == 3
     assert "0.ts" in generated
     assert "2.ts" in generated
     assert "3.ts" not in generated

@@ -4,8 +4,6 @@ import pytest
 
 from vod_recovery import utils
 
-EXPECTED_EPOCH_WITH_OFFSET = 1_778_857_093
-
 
 def test_format_iso_datetime_normalizes_timezone_to_utc_naive():
     assert utils.format_iso_datetime("2026-05-15T20:58:12+06:00") == "2026-05-15 14:58:12"
@@ -17,7 +15,7 @@ def test_format_iso_datetime_rejects_invalid_values(value):
 
 
 def test_calculate_epoch_timestamp_applies_second_offset():
-    assert utils.calculate_epoch_timestamp("2026-05-15 14:58:12", 1) == EXPECTED_EPOCH_WITH_OFFSET
+    assert utils.calculate_epoch_timestamp("2026-05-15 14:58:12", 1) == 1_778_857_093
 
 
 def test_parse_twitch_vod_path_keeps_streamer_names_with_underscores():
