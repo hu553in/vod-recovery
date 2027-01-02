@@ -1,4 +1,7 @@
 from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
 
 from vod_recovery import downloads
 
@@ -55,6 +58,68 @@ def test_download_m3u8_source_deletes_local_playlist_after_success(
     assert downloads.download_m3u8_source(str(playlist_path), title="Title") is True
     assert calls == [(str(playlist_path), "streamer - Title - [123].mp4")]
     assert not playlist_path.exists()
+
+
+@pytest.mark.parametrize("source", ["file", "url", "menu"])
+def test_interrupted_download(monkeypatch, tmp_path, capsys, source):
+    playlist_path = tmp_path / "streamer_123.m3u8"
+    if source != "url":
+        playlist_path.write_text("#EXTM3U\n", encoding="utf-8")
+
+    terminate = Mock()
+    retry = Mock()
+    monkeypatch.setattr(downloads, "get_default_directory", lambda: tmp_path)
+    monkeypatch.setattr(downloads, "get_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr(downloads, "get_progress_duration", lambda _: (False, 60))
+    monkeypatch.setattr(downloads.FFmpeg, "execute", Mock(side_effect=KeyboardInterrupt))
+    monkeypatch.setattr(downloads.FFmpeg, "terminate", terminate)
+    monkeypatch.setattr(downloads, "handle_retry_command", retry)
+
+    if source == "menu":
+        monkeypatch.setattr(downloads.playback, "get_playback_command", lambda: None)
+        monkeypatch.setattr(downloads.prompts, "select_download_action", lambda **_: "download")
+        assert downloads.handle_file_download_menu(str(playlist_path)) is None
+    else:
+        link = "https://example.com/video.m3u8" if source == "url" else str(playlist_path)
+        assert downloads.download_m3u8_source(link) is False
+
+    terminate.assert_called_once_with()
+    retry.assert_not_called()
+    if source != "url":
+        assert playlist_path.is_file()
+    output = capsys.readouterr().out
+    assert "Download cancelled." in output
+    assert "Downloaded to " not in output
+    assert "Download failed:" not in output
+
+
+@pytest.mark.parametrize("source", ["file", "menu"])
+def test_failed_download_after_retry_prints_error_and_keeps_playlist(
+    monkeypatch, tmp_path, capsys, source
+):
+    playlist_path = tmp_path / "streamer_123.m3u8"
+    playlist_path.write_text("#EXTM3U\n", encoding="utf-8")
+
+    retry = Mock(return_value=False)
+    monkeypatch.setattr(downloads, "get_default_directory", lambda: tmp_path)
+    monkeypatch.setattr(downloads, "get_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr(downloads, "get_progress_duration", lambda _: (False, 60))
+    monkeypatch.setattr(downloads.FFmpeg, "execute", Mock(side_effect=OSError("boom")))
+    monkeypatch.setattr(downloads, "handle_retry_command", retry)
+
+    if source == "menu":
+        monkeypatch.setattr(downloads.playback, "get_playback_command", lambda: None)
+        monkeypatch.setattr(downloads.prompts, "select_download_action", lambda **_: "download")
+        assert downloads.handle_file_download_menu(str(playlist_path)) is None
+    else:
+        assert downloads.download_m3u8_source(str(playlist_path)) is False
+
+    retry.assert_called_once()
+    assert playlist_path.is_file()
+    output = capsys.readouterr().out
+    assert output.count("Download failed: streamer - [123].mp4") == 1
+    assert "Download cancelled." not in output
+    assert "Downloaded to " not in output
 
 
 def test_update_download_progress_uses_duration_percent_fields(tmp_path):

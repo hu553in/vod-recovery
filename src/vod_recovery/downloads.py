@@ -167,7 +167,8 @@ def handle_progress_bar(ffmpeg, output_filename, m3u8_source, output_path):
         print_info("Stopping ffmpeg...", before=1)
         with contextlib.suppress(Exception):
             ffmpeg.terminate()
-        return True
+        print_info("Download cancelled.", before=1, after=1)
+        return False
     except (OSError, FFmpegError, subprocess.SubprocessError) as error:
         print_error(f"ffmpeg failed: {str(error).strip()}")
         raise RuntimeError from error
@@ -224,11 +225,12 @@ def print_command(command):
 
 def run_download_command(command, output_filename, m3u8_source, output_path):
     try:
-        handle_progress_bar(command, output_filename, m3u8_source, output_path)
-        return True
+        return handle_progress_bar(command, output_filename, m3u8_source, output_path)
     except OSError, RuntimeError, subprocess.SubprocessError:
-        retry_success = handle_retry_command(command)
-        return bool(retry_success and Path(output_path).exists())
+        if handle_retry_command(command) and Path(output_path).exists():
+            return True
+        print_error(f"Download failed: {output_filename}", before=1, after=1)
+        return False
 
 
 def get_output_path(output_filename):
@@ -296,7 +298,6 @@ def download_m3u8_source(m3u8_source, title=None, stream_date=None):
         )
         success = download_m3u8_video_url(m3u8_source, output_filename)
     if not success:
-        print_error(f"Download failed: {output_filename}", before=1, after=1)
         return False
     print_success(f"Downloaded to {get_output_path(output_filename)}", before=1, after=1)
     return True
@@ -346,7 +347,6 @@ def handle_file_download_menu(m3u8_file_path):
             output_filename = build_vod_filename(streamer_name, video_id, stream_date=stream_date)
             success = download_m3u8_video_file(m3u8_file_path, output_filename)
             if not success:
-                print_error(f"Download failed: {output_filename}", before=1, after=1)
                 return None
             print_success(f"Downloaded to {get_output_path(output_filename)}", before=1, after=1)
             break
